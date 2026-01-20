@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Mini Oyuncak Oyunu</title>
+<style>
+body {
+  margin:0;
+  font-family:Arial;
+  background:#000;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+  flex-direction:column;
+  overflow:hidden;
+  transition: background 5s linear; /* Arka plan yavaş değişim */
+}
+h1 { color:#fff; text-align:center; }
+#gameArea {
+  position:relative;
+  width:90vw;
+  height:60vh;
+  background:#111;
+  border:2px solid #fff;
+  border-radius:15px;
+  overflow:hidden;
+}
+.character {
+  position:absolute;
+  width:50px;
+  height:50px;
+  border-radius:50%;
+}
+#player { background:pink; top:50%; left:50%; transform:translate(-50%,-50%); }
+.targetSmall {
+  width:20px;
+  height:20px;
+  background:yellow;
+  border-radius:50%;
+  position:absolute;
+}
+.star {
+  position:absolute;
+  font-size:24px;
+  color:#ffd700;
+  animation:starAnim 1s ease-out forwards;
+}
+@keyframes starAnim {
+  0% {opacity:1; transform:scale(0) translateY(0);}
+  50% {transform:scale(1.5) translateY(-50px);}
+  100% {opacity:0; transform:scale(1) translateY(-100px);}
+}
+</style>
+</head>
+<body>
+<h1>Mini Oyuncak Oyunu</h1>
+<div id="gameArea">
+  <div class="character" id="player"></div>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const gameArea = document.getElementById("gameArea");
+let speed = 10;
+
+// 10 küçük hedef oluştur
+const targets = [];
+for(let i=0;i<10;i++){
+  const t = document.createElement("div");
+  t.className="targetSmall";
+  t.style.left=Math.random()*(gameArea.clientWidth-20)+"px";
+  t.style.top=Math.random()*(gameArea.clientHeight-20)+"px";
+  gameArea.appendChild(t);
+  targets.push(t);
+}
+
+// Arka plan rengini yavaş değiştir
+const colors = ["#111","#1a1a2e","#222","#1c1c3c","#111","#2e1a1a"];
+let colorIndex = 0;
+setInterval(()=>{
+  document.body.style.background = colors[colorIndex];
+  colorIndex = (colorIndex+1) % colors.length;
+},5000);
+
+// Klavye ile hareket
+document.addEventListener("keydown", e=>{
+  const rect = player.getBoundingClientRect();
+  const parentRect = gameArea.getBoundingClientRect();
+  let top = rect.top - parentRect.top;
+  let left = rect.left - parentRect.left;
+
+  if(e.key==="ArrowUp") top-=speed;
+  if(e.key==="ArrowDown") top+=speed;
+  if(e.key==="ArrowLeft") left-=speed;
+  if(e.key==="ArrowRight") left+=speed;
+
+  top = Math.max(0, Math.min(parentRect.height - rect.height, top));
+  left = Math.max(0, Math.min(parentRect.width - rect.width, left));
+
+  player.style.top = top + "px";
+  player.style.left = left + "px";
+
+  checkCollision();
+});
+
+// Çarpışma kontrolü
+function checkCollision(){
+  const p = player.getBoundingClientRect();
+  targets.forEach(t=>{
+    const rect = t.getBoundingClientRect();
+    if(p.x < rect.x + rect.width &&
+       p.x + p.width > rect.x &&
+       p.y < rect.y + rect.height &&
+       p.y + p.height > rect.y){
+         spawnStar();
+         moveTarget(t);
+    }
+  });
+}
+
+// Hedefi rastgele taşı
+function moveTarget(t){
+  t.style.left = Math.random() * (gameArea.clientWidth - 20) + "px";
+  t.style.top = Math.random() * (gameArea.clientHeight - 20) + "px";
+}
+
+// Yıldız animasyonu
+function spawnStar(){
+  const star = document.createElement("div");
+  star.className="star";
+  star.textContent="⭐";
+  star.style.left = Math.random() * (gameArea.clientWidth - 24) + "px";
+  star.style.top = Math.random() * (gameArea.clientHeight - 24) + "px";
+  gameArea.appendChild(star);
+  setTimeout(()=>star.remove(),1000);
+}
+
+// Dokunmatik hareket (mobil)
+let touchStartX=0, touchStartY=0;
+player.addEventListener("touchstart", e=>{
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+});
+player.addEventListener("touchmove", e=>{
+  e.preventDefault();
+  const dx = e.touches[0].clientX - touchStartX;
+  const dy = e.touches[0].clientY - touchStartY;
+  let top = parseFloat(player.style.top || gameArea.clientHeight/2) + dy;
+  let left = parseFloat(player.style.left || gameArea.clientWidth/2) + dx;
+  top = Math.max(0, Math.min(gameArea.clientHeight - player.offsetHeight, top));
+  left = Math.max(0, Math.min(gameArea.clientWidth - player.offsetWidth, left));
+  player.style.top = top + "px";
+  player.style.left = left + "px";
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  checkCollision();
+});
+</script>
+</body>
+</html>
